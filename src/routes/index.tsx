@@ -1,0 +1,62 @@
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router-dom'
+import Home from '@/pages/Home'
+import Departments from '@/pages/Departments'
+import ComingSoon from '@/pages/ComingSoon'
+import Contact from '@/pages/Contact'
+import { ProtectedRoute } from '@/features/authentication/ProtectedRoute'
+
+const Login = lazy(() => import('@/features/authentication/LoginPage'))
+const PasswordLogin = lazy(() => import('@/features/authentication/PasswordLoginPage'))
+const Register = lazy(() => import('@/features/authentication/RegisterPage'))
+const Forgot = lazy(() => import('@/features/authentication/PasswordResetPages').then((m) => ({ default: m.ForgotPasswordPage })))
+const Reset = lazy(() => import('@/features/authentication/PasswordResetPages').then((m) => ({ default: m.ResetPasswordPage })))
+const Doctors = lazy(() => import('@/features/doctors/DoctorsPage'))
+const Booking = lazy(() => import('@/features/appointments/BookingPage'))
+const AdminLayout = lazy(() => import('@/features/admin/AdminLayout'))
+const AdminDepartments = lazy(() => import('@/features/admin/AdminDepartments'))
+const AdminDoctors = lazy(() => import('@/features/admin/AdminDoctors'))
+const AdminSettings = lazy(() => import('@/features/admin/AdminSettings'))
+const QueueDisplay = lazy(() => import('@/features/queue/QueueDisplayPage'))
+const QueueConsole = lazy(() => import('@/features/queue/QueueConsole'))
+const Consultation = lazy(() => import('@/features/clinical/ConsultationPage'))
+const Portal = lazy(() => import('@/features/patients/PortalPage'))
+const Lab = lazy(() => import('@/features/clinical/LabPage'))
+
+const soon: [string, string, string][] = [
+  ['/emergency', 'Emergency services', 'a later phase'], ['/faq', 'FAQ', 'a later phase'],
+  ['/privacy', 'Privacy policy', 'a later phase'], ['/terms', 'Terms and conditions', 'a later phase'], ['/careers', 'Careers', 'a later phase'],
+]
+
+export default function AppRoutes() {
+  return (
+    <Suspense fallback={<p className="p-10 text-mute" role="status">Loading…</p>}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/departments" element={<Departments />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/login/password" element={<PasswordLogin />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<Forgot />} />
+        <Route path="/reset-password" element={<Reset />} />
+        <Route path="/portal" element={<ProtectedRoute allow={['patient']}><Portal /></ProtectedRoute>} />
+        <Route path="/lab" element={<ProtectedRoute allow={['doctor', 'lab_technician', 'radiology_technician']}><Lab /></ProtectedRoute>} />
+        <Route path="/queue" element={<QueueDisplay />} />
+        <Route path="/reception" element={<ProtectedRoute allow={['receptionist', 'hospital_admin', 'super_admin']}><QueueConsole mode="reception" /></ProtectedRoute>} />
+        <Route path="/doctor" element={<ProtectedRoute allow={['doctor']}><QueueConsole mode="doctor" /></ProtectedRoute>} />
+        <Route path="/doctor/consultation/:tokenId" element={<ProtectedRoute allow={['doctor']}><Consultation /></ProtectedRoute>} />
+        <Route path="/doctors" element={<Doctors />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/book" element={<ProtectedRoute allow={['patient']}><Booking /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute allow={['super_admin', 'hospital_admin']}><AdminLayout /></ProtectedRoute>}>
+          <Route index element={<AdminDepartments />} />
+          <Route path="departments" element={<AdminDepartments />} />
+          <Route path="doctors" element={<AdminDoctors />} />
+          <Route path="settings" element={<AdminSettings />} />
+        </Route>
+        {soon.map(([p, t, ph]) => <Route key={p} path={p} element={<ComingSoon title={t} phase={ph} />} />)}
+        <Route path="*" element={<ComingSoon title="Page not found" phase="—" />} />
+      </Routes>
+    </Suspense>
+  )
+}
