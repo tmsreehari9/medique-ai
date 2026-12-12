@@ -22,6 +22,15 @@ const QueueConsole = lazy(() => import('@/features/queue/QueueConsole'))
 const Consultation = lazy(() => import('@/features/clinical/ConsultationPage'))
 const Portal = lazy(() => import('@/features/patients/PortalPage'))
 const Lab = lazy(() => import('@/features/clinical/LabPage'))
+const Pharmacy = lazy(() => import('@/features/clinical/PharmacyPage'))
+const Billing = lazy(() => import('@/features/clinical/BillingPage'))
+const Admissions = lazy(() => import('@/features/clinical/AdmissionsPage'))
+const Operations = lazy(() => import('@/features/clinical/OperationsPage'))
+const StaffOps = lazy(() => import('@/features/clinical/StaffOpsPage'))
+const Notifications = lazy(() => import('@/features/clinical/NotificationsPage'))
+const Analytics = lazy(() => import('@/features/clinical/AnalyticsPage'))
+const Insights = lazy(() => import('@/features/clinical/InsightsPage'))
+const Info = lazy(() => import('@/features/public/InfoPage'))
 
 const soon: [string, string, string][] = [
   ['/emergency', 'Emergency services', 'a later phase'], ['/faq', 'FAQ', 'a later phase'],
@@ -40,7 +49,16 @@ export default function AppRoutes() {
         <Route path="/forgot-password" element={<Forgot />} />
         <Route path="/reset-password" element={<Reset />} />
         <Route path="/portal" element={<ProtectedRoute allow={['patient']}><Portal /></ProtectedRoute>} />
+        <Route path="/info/:slug" element={<Info />} />
         <Route path="/lab" element={<ProtectedRoute allow={['doctor', 'lab_technician', 'radiology_technician']}><Lab /></ProtectedRoute>} />
+        <Route path="/pharmacy" element={<ProtectedRoute allow={['pharmacist', 'super_admin']}><Pharmacy /></ProtectedRoute>} />
+        <Route path="/billing" element={<ProtectedRoute allow={['accountant', 'super_admin']}><Billing /></ProtectedRoute>} />
+        <Route path="/admissions" element={<ProtectedRoute allow={['doctor', 'nurse', 'receptionist', 'super_admin']}><Admissions /></ProtectedRoute>} />
+        <Route path="/operations" element={<ProtectedRoute allow={['doctor', 'nurse', 'receptionist', 'lab_technician', 'super_admin']}><Operations /></ProtectedRoute>} />
+        <Route path="/staff-ops" element={<ProtectedRoute allow={['inventory_manager', 'hr_manager', 'doctor', 'nurse', 'receptionist', 'pharmacist', 'lab_technician', 'accountant', 'super_admin']}><StaffOps /></ProtectedRoute>} />
+        <Route path="/analytics" element={<ProtectedRoute allow={['super_admin']}><Analytics /></ProtectedRoute>} />
+        <Route path="/insights" element={<ProtectedRoute allow={['super_admin', 'receptionist', 'doctor']}><Insights /></ProtectedRoute>} />
+        <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
         <Route path="/queue" element={<QueueDisplay />} />
         <Route path="/reception" element={<ProtectedRoute allow={['receptionist', 'hospital_admin', 'super_admin']}><QueueConsole mode="reception" /></ProtectedRoute>} />
         <Route path="/doctor" element={<ProtectedRoute allow={['doctor']}><QueueConsole mode="doctor" /></ProtectedRoute>} />
