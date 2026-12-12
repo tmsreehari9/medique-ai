@@ -5,7 +5,7 @@ const HOME: Record<AppRole, string> = {
   super_admin: '/admin', hospital_admin: '/admin', doctor: '/doctor', nurse: '/nursing',
   receptionist: '/reception', pharmacist: '/pharmacy', lab_technician: '/lab',
   radiology_technician: '/lab', accountant: '/billing', hr_manager: '/hub',
-  ward_manager: '/admissions', inventory_manager: '/hub', patient: '/portal',
+  ward_manager: '/wards', inventory_manager: '/hub', patient: '/portal',
 }
 const PRIORITY: AppRole[] = [
   'super_admin','hospital_admin','doctor','nurse','receptionist','pharmacist','lab_technician',
