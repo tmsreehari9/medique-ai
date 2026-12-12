@@ -2,10 +2,10 @@ import type { AppRole } from '@/types'
 
 // Where each role lands after sign-in. Real authorization is enforced by RLS, not this map.
 const HOME: Record<AppRole, string> = {
-  super_admin: '/admin', hospital_admin: '/admin', doctor: '/doctor', nurse: '/hub',
+  super_admin: '/admin', hospital_admin: '/admin', doctor: '/doctor', nurse: '/nurse',
   receptionist: '/reception', pharmacist: '/pharmacy', lab_technician: '/lab',
-  radiology_technician: '/lab', accountant: '/billing', hr_manager: '/hub',
-  ward_manager: '/admissions', inventory_manager: '/hub', patient: '/portal',
+  radiology_technician: '/radiology', accountant: '/billing', hr_manager: '/hr',
+  ward_manager: '/wards', inventory_manager: '/inventory', patient: '/portal',
 }
 const PRIORITY: AppRole[] = [
   'super_admin','hospital_admin','doctor','nurse','receptionist','pharmacist','lab_technician',
