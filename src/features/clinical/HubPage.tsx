@@ -18,6 +18,7 @@ const links: { to: string; label: string; roles: AppRole[] | 'all' }[] = [
   { to: '/portal', label: 'Patient portal', roles: ['patient'] },
   { to: '/my-records', label: 'My reports and bills', roles: ['patient'] },
   { to: '/attendance', label: 'Attendance and shifts', roles: ['doctor','nurse','receptionist','pharmacist','lab_technician','radiology_technician','accountant','hr_manager','ward_manager','inventory_manager','super_admin'] },
+  { to: '/purchasing', label: 'Suppliers and purchase orders', roles: ['inventory_manager', 'super_admin'] },
   { to: '/notifications', label: 'Notifications', roles: 'all' },
 ]
 

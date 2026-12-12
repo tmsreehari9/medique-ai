@@ -34,6 +34,7 @@ const Info = lazy(() => import('@/features/public/InfoPage'))
 const Hub = lazy(() => import('@/features/clinical/HubPage'))
 const Nursing = lazy(() => import('@/features/clinical/NursingPage'))
 const Attendance = lazy(() => import('@/features/clinical/AttendancePage'))
+const Purchasing = lazy(() => import('@/features/clinical/PurchasingPage'))
 const MyRecords = lazy(() => import('@/features/clinical/MyRecordsPage'))
 
 const soon: [string, string, string][] = [
@@ -66,6 +67,7 @@ export default function AppRoutes() {
         <Route path="/hub" element={<ProtectedRoute><Hub /></ProtectedRoute>} />
         <Route path="/nursing" element={<ProtectedRoute allow={['nurse', 'doctor']}><Nursing /></ProtectedRoute>} />
         <Route path="/attendance" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
+        <Route path="/purchasing" element={<ProtectedRoute allow={['inventory_manager', 'super_admin']}><Purchasing /></ProtectedRoute>} />
         <Route path="/my-records" element={<ProtectedRoute><MyRecords /></ProtectedRoute>} />
         <Route path="/queue" element={<QueueDisplay />} />
         <Route path="/reception" element={<ProtectedRoute allow={['receptionist', 'hospital_admin', 'super_admin']}><QueueConsole mode="reception" /></ProtectedRoute>} />
