@@ -62,7 +62,7 @@ export default function AppRoutes() {
         <Route path="/reset-password" element={<Reset />} />
         <Route path="/portal" element={<ProtectedRoute allow={['patient']}><Portal /></ProtectedRoute>} />
         <Route path="/info/:slug" element={<Info />} />
-        <Route path="/lab" element={<ProtectedRoute allow={['doctor', 'lab_technician', 'radiology_technician']}><Lab /></ProtectedRoute>} />
+        <Route path="/lab" element={<ProtectedRoute allow={['doctor', 'lab_technician', 'radiology_technician', 'radiologist']}><Lab /></ProtectedRoute>} />
         <Route path="/pharmacy" element={<ProtectedRoute allow={['pharmacist', 'super_admin']}><Pharmacy /></ProtectedRoute>} />
         <Route path="/billing" element={<ProtectedRoute allow={['accountant', 'super_admin']}><Billing /></ProtectedRoute>} />
         <Route path="/admissions" element={<ProtectedRoute allow={['doctor', 'nurse', 'receptionist', 'super_admin']}><Admissions /></ProtectedRoute>} />

@@ -4,12 +4,12 @@ import type { AppRole } from '@/types'
 const HOME: Record<AppRole, string> = {
   super_admin: '/admin', hospital_admin: '/admin', doctor: '/doctor', nurse: '/nursing',
   receptionist: '/reception', pharmacist: '/prescriptions', lab_technician: '/lab',
-  radiology_technician: '/lab', accountant: '/billing', hr_manager: '/hub',
+  radiology_technician: '/lab', radiologist: '/lab', accountant: '/billing', hr_manager: '/hub',
   ward_manager: '/wards', inventory_manager: '/hub', patient: '/portal',
 }
 const PRIORITY: AppRole[] = [
   'super_admin','hospital_admin','doctor','nurse','receptionist','pharmacist','lab_technician',
-  'radiology_technician','accountant','hr_manager','ward_manager','inventory_manager','patient',
+  'radiology_technician','radiologist','accountant','hr_manager','ward_manager','inventory_manager','patient',
 ]
 export function homeFor(roles: AppRole[]): string {
   const r = PRIORITY.find((p) => roles.includes(p))

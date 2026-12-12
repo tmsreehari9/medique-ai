@@ -13,9 +13,11 @@ export default function PrescriptionsPage() {
     else setRows(data as Rx[])
   }
   useEffect(() => { void load() }, [])
-  const done = async (id: string) => {
-    if (!window.confirm('Mark this prescription as dispensed?')) return
-    const { error } = await supabase.rpc('mark_dispensed', { p_prescription: id })
+  const done = async (r: Rx, form: HTMLFormElement) => {
+    if (!window.confirm('Dispense this prescription and deduct the quantities entered from stock?')) return
+    const f = new FormData(form)
+    const lines = (r.items ?? []).map((i, k) => ({ medicine: i.medicine, qty: Number(f.get(`q${k}`) || 0) }))
+    const { error } = await supabase.rpc('dispense_rx', { p_rx: r.id, p_lines: lines })
     setMsg(error ? error.message : 'Marked as dispensed')
     await load()
   }
@@ -28,8 +30,10 @@ export default function PrescriptionsPage() {
       {rows.map((r) => (
         <section key={r.id} className="space-y-1 rounded-xl border p-3">
           <p className="font-medium">{r.patient_code}, {new Date(r.issued).toLocaleDateString()}</p>
-          {(r.items ?? []).map((i, k) => <p key={k}>{i.medicine}: {i.dose}, {i.frequency}{i.days ? `, ${i.days} days` : ''}{i.instructions ? ` (${i.instructions})` : ''}</p>)}
-          <button className="rounded border p-1" onClick={() => void done(r.id)}>Mark dispensed</button>
+          <form onSubmit={(e) => { e.preventDefault(); void done(r, e.currentTarget) }} className="space-y-1">
+            {(r.items ?? []).map((i, k) => <p key={k}>{i.medicine}: {i.dose}, {i.frequency}{i.days ? `, ${i.days} days` : ''}{i.instructions ? ` (${i.instructions})` : ''} <input name={`q${k}`} type="number" min={0} placeholder="Qty to dispense" aria-label={`Quantity of ${i.medicine}`} className="w-32 rounded border bg-transparent p-1" /></p>)}
+            <button className="rounded border p-1">Dispense and deduct stock</button>
+          </form>
         </section>
       ))}
     </main>

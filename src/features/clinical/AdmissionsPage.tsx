@@ -9,7 +9,7 @@ export default function AdmissionsPage() {
   const [adms, setAdms] = useState<Adm[]>([])
   const [msg, setMsg] = useState('')
   const load = async () => {
-    const b = await supabase.from('beds').select('id,label,wards(name,category)').order('label')
+    const b = await supabase.from('beds').select('id,label,wards!inner(name,category,is_active)').eq('wards.is_active', true).order('label')
     const a = await supabase.from('admissions').select('id,bed_id,patients(patient_code)').is('discharged_at', null)
     if (b.error || a.error) setMsg((b.error ?? a.error)?.message ?? '')
     else { setBeds(b.data as unknown as Bed[]); setAdms(a.data as unknown as Adm[]) }

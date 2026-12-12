@@ -8,7 +8,7 @@ const links: { to: string; label: string; roles: AppRole[] | 'all' }[] = [
   { to: '/nursing', label: 'Nursing notes', roles: ['nurse', 'doctor'] },
   { to: '/admissions', label: 'Admissions and beds', roles: ['doctor', 'nurse', 'receptionist', 'ward_manager', 'super_admin'] },
   { to: '/operations', label: 'Emergency, ambulance, blood bank', roles: ['doctor', 'nurse', 'receptionist', 'lab_technician', 'super_admin'] },
-  { to: '/lab', label: 'Laboratory and radiology', roles: ['doctor', 'lab_technician', 'radiology_technician'] },
+  { to: '/lab', label: 'Laboratory and radiology', roles: ['doctor', 'lab_technician', 'radiology_technician', 'radiologist'] },
   { to: '/pharmacy', label: 'Pharmacy', roles: ['pharmacist', 'super_admin'] },
   { to: '/billing', label: 'Billing', roles: ['accountant', 'super_admin'] },
   { to: '/staff-ops', label: 'Inventory and leave', roles: ['inventory_manager', 'hr_manager', 'super_admin', 'doctor', 'nurse', 'receptionist', 'pharmacist', 'lab_technician', 'accountant'] },
