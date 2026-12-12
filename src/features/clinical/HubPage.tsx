@@ -5,6 +5,7 @@ import type { AppRole } from '@/types'
 const links: { to: string; label: string; roles: AppRole[] | 'all' }[] = [
   { to: '/doctor', label: 'Doctor queue', roles: ['doctor'] },
   { to: '/reception', label: 'Reception and queue', roles: ['receptionist', 'super_admin'] },
+  { to: '/nursing', label: 'Nursing notes', roles: ['nurse', 'doctor'] },
   { to: '/admissions', label: 'Admissions and beds', roles: ['doctor', 'nurse', 'receptionist', 'ward_manager', 'super_admin'] },
   { to: '/operations', label: 'Emergency, ambulance, blood bank', roles: ['doctor', 'nurse', 'receptionist', 'lab_technician', 'super_admin'] },
   { to: '/lab', label: 'Laboratory and radiology', roles: ['doctor', 'lab_technician', 'radiology_technician'] },
