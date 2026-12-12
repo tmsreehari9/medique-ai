@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import BrowserAlerts from '@/components/layout/BrowserAlerts'
 import { Route, Routes } from 'react-router-dom'
 import Home from '@/pages/Home'
 import Departments from '@/pages/Departments'
@@ -36,6 +37,9 @@ const Nursing = lazy(() => import('@/features/clinical/NursingPage'))
 const Attendance = lazy(() => import('@/features/clinical/AttendancePage'))
 const Purchasing = lazy(() => import('@/features/clinical/PurchasingPage'))
 const Wards = lazy(() => import('@/features/clinical/WardsPage'))
+const Documents = lazy(() => import('@/features/clinical/DocumentsPage'))
+const Addenda = lazy(() => import('@/features/clinical/AddendaPage'))
+const LabCatalogue = lazy(() => import('@/features/clinical/LabCataloguePage'))
 const MyRecords = lazy(() => import('@/features/clinical/MyRecordsPage'))
 
 const soon: [string, string, string][] = [
@@ -46,6 +50,7 @@ const soon: [string, string, string][] = [
 export default function AppRoutes() {
   return (
     <Suspense fallback={<p className="p-10 text-mute" role="status">Loading…</p>}>
+      <BrowserAlerts />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/departments" element={<Departments />} />
@@ -70,6 +75,9 @@ export default function AppRoutes() {
         <Route path="/attendance" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
         <Route path="/purchasing" element={<ProtectedRoute allow={['inventory_manager', 'super_admin']}><Purchasing /></ProtectedRoute>} />
         <Route path="/wards" element={<ProtectedRoute allow={['ward_manager', 'hospital_admin', 'super_admin']}><Wards /></ProtectedRoute>} />
+        <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
+        <Route path="/addenda" element={<ProtectedRoute allow={['doctor']}><Addenda /></ProtectedRoute>} />
+        <Route path="/lab-catalogue" element={<ProtectedRoute allow={['hospital_admin', 'super_admin']}><LabCatalogue /></ProtectedRoute>} />
         <Route path="/my-records" element={<ProtectedRoute><MyRecords /></ProtectedRoute>} />
         <Route path="/queue" element={<QueueDisplay />} />
         <Route path="/reception" element={<ProtectedRoute allow={['receptionist', 'hospital_admin', 'super_admin']}><QueueConsole mode="reception" /></ProtectedRoute>} />

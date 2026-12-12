@@ -9,12 +9,15 @@ const inr = (p: number) => `₹${(p / 100).toFixed(2)}`
 export default function MyRecordsPage() {
   const [labs, setLabs] = useState<Lab[]>([])
   const [invs, setInvs] = useState<Inv[]>([])
+  const [adds, setAdds] = useState<{ id: string; note: string; created_at: string }[]>([])
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(true)
   useEffect(() => {
     void (async () => {
       const l = await supabase.from('lab_orders').select('id,kind,test_name,result,created_at').eq('status', 'published').order('created_at', { ascending: false })
       const i = await supabase.from('invoices').select('id,status,created_at,invoice_items(qty,unit_price),payments(amount),refunds(amount)').order('created_at', { ascending: false })
+      const ad = await supabase.from('consultation_addenda').select('id,note,created_at').order('created_at', { ascending: false })
+      setAdds((ad.data ?? []) as { id: string; note: string; created_at: string }[])
       if (l.error || i.error) setErr((l.error ?? i.error)?.message ?? '')
       setLabs((l.data ?? []) as Lab[]); setInvs((i.data ?? []) as unknown as Inv[])
       setLoading(false)
@@ -36,6 +39,12 @@ export default function MyRecordsPage() {
         ))}
         <p className="text-sm">Please discuss results with your doctor.</p>
       </section>
+      {adds.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-xl">Corrections from your doctor</h2>
+          {adds.map((a) => <p key={a.id} className="rounded-xl border p-3">{new Date(a.created_at).toLocaleDateString()}: {a.note}</p>)}
+        </section>
+      )}
       <section className="space-y-2">
         <h2 className="text-xl">Bills</h2>
         {!loading && invs.length === 0 && <p>No bills yet.</p>}

@@ -11,15 +11,22 @@ interface Slot { slot_start: string; slot_end: string }
 const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10)   // today's date in IST
 const plus = (d: number) => new Date(Date.now() + 5.5 * 3600e3 + d * 864e5).toISOString().slice(0, 10)
 
+const hourIST = (iso: string) => Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date(iso)))
 export default function BookingPage() {
   const [params] = useSearchParams()
   const [depts, setDepts] = useState<Dept[]>([]); const [docs, setDocs] = useState<Doc[]>([])
   const [dept, setDept] = useState(''); const [doc, setDoc] = useState(params.get('doctor') ?? '')
   const [date, setDate] = useState(today()); const [slots, setSlots] = useState<Slot[] | null>(null)
   const [slot, setSlot] = useState<Slot | null>(null); const [reason, setReason] = useState('')
+  const [crowd, setCrowd] = useState<Record<string, number> | null>(null)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const [done, setDone] = useState<{ when: string; who: string } | null>(null)
 
+  useEffect(() => {
+    setCrowd(null)
+    if (!doc) return
+    void supabase.rpc('quiet_hours', { p_doctor: doc }).then(({ data }) => setCrowd(data?.enough_data ? (data.hours as Record<string, number>) : null))
+  }, [doc])
   useEffect(() => { supabase.from('departments').select('id,name').eq('is_active', true).order('name').then(({ data }) => setDepts(data ?? [])) }, [])
 
   // A doctor chosen from the doctors page pre-selects the department too.
@@ -87,6 +94,9 @@ export default function BookingPage() {
         {doc && (
           <div>
             <h2 className="text-lg font-bold">Available times</h2>
+            {crowd && slots && slots.length > 0 && (
+              <p className="mt-2 text-sm">Usually quieter: {[...slots].sort((a, b) => (crowd[String(hourIST(a.slot_start))] ?? 0) - (crowd[String(hourIST(b.slot_start))] ?? 0) || a.slot_start.localeCompare(b.slot_start)).slice(0, 3).map((s) => (
+                <button key={s.slot_start} className="btn btn-glass mx-1 !px-2" onClick={() => setSlot(s)}>{timeIST(s.slot_start)}</button>))} <span className="text-mute">(based on past bookings; an estimate only)</span></p>)}
             {slots === null ? <p role="status" className="mt-2 text-mute">Checking the doctor’s schedule…</p> :
               slots.length === 0 ? <p className="mt-2 text-mute">No times are open on this date. Try another day.</p> : (
                 <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">{slots.map((s) => (

@@ -6,12 +6,17 @@ type Order = { id: string; kind: string; test_name: string; status: string; resu
 export default function LabPage() {
   const [rows, setRows] = useState<Order[]>([])
   const [msg, setMsg] = useState('')
+  const [tests, setTests] = useState<{ name: string; kind: string }[]>([])
+  const [kind, setKind] = useState('lab')
   const load = async () => {
     const { data, error } = await supabase.from('lab_orders').select('id,kind,test_name,status,result,patients(patient_code)').order('created_at', { ascending: false }).limit(50)
     if (error) setMsg(error.message)
     else setRows(data as unknown as Order[])
   }
-  useEffect(() => { void load() }, [])
+  useEffect(() => {
+    void load()
+    void (async () => { const { data } = await supabase.from('lab_tests').select('name,kind').eq('is_active', true).order('name'); setTests((data ?? []) as { name: string; kind: string }[]) })()
+  }, [])
   const step = async (args: Record<string, string>) => {
     const { error } = await supabase.rpc('lab_step', args)
     setMsg(error ? error.message : 'Saved')
@@ -28,8 +33,8 @@ export default function LabPage() {
       <h1 className="text-2xl font-semibold">Laboratory and radiology</h1>
       <form onSubmit={submit()} className="flex flex-wrap gap-2">
         <input name="code" required placeholder="Patient ID (LC-000001)" className={input} />
-        <select name="kind" className={input}><option value="lab">Lab</option><option value="radiology">Radiology</option></select>
-        <input name="test" required placeholder="Test name" className={input} />
+        <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className={input}><option value="lab">Lab</option><option value="radiology">Radiology</option></select>
+        <select name="test" required className={input}>{tests.filter((t) => t.kind === kind).map((t) => <option key={t.name}>{t.name}</option>)}</select>
         <button className={input}>Request test</button>
       </form>
       <p role="status">{msg}</p>
