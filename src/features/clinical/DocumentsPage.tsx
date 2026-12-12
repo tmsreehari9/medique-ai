@@ -42,6 +42,12 @@ export default function DocumentsPage() {
     setMsg(error ? error.message : 'Uploaded')
     form.reset(); await list(pid)
   }
+  const remove = async (id: string) => {
+    if (!window.confirm('Delete this document permanently?')) return
+    const { error } = await supabase.rpc('delete_document', { p_id: id })
+    setMsg(error ? error.message : 'Deleted')
+    if (pid) await list(pid)
+  }
   const open = async (path: string) => {
     const { data, error } = await supabase.storage.from('patient-docs').createSignedUrl(path, 60)
     if (error || !data) setMsg(error?.message ?? 'Could not open file')
@@ -58,7 +64,7 @@ export default function DocumentsPage() {
         <>
           <form onSubmit={upload} className="flex flex-wrap gap-2"><input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg" required aria-label="File" /><button className={c}>Upload</button></form>
           {docs.length === 0 && <p>No documents yet.</p>}
-          {docs.map((d) => <div key={d.id} className="flex gap-2 rounded-xl border p-2"><span className="flex-1">{d.file_name}</span><button className={c} onClick={() => void open(d.path)}>Open</button></div>)}
+          {docs.map((d) => <div key={d.id} className="flex gap-2 rounded-xl border p-2"><span className="flex-1">{d.file_name}</span><button className={c} onClick={() => void open(d.path)}>Open</button><button className={c} onClick={() => void remove(d.id)}>Delete</button></div>)}
         </>
       )}
     </main>

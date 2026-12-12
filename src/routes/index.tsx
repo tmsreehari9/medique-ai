@@ -38,6 +38,7 @@ const Attendance = lazy(() => import('@/features/clinical/AttendancePage'))
 const Purchasing = lazy(() => import('@/features/clinical/PurchasingPage'))
 const Wards = lazy(() => import('@/features/clinical/WardsPage'))
 const Documents = lazy(() => import('@/features/clinical/DocumentsPage'))
+const Prescriptions = lazy(() => import('@/features/clinical/PrescriptionsPage'))
 const Addenda = lazy(() => import('@/features/clinical/AddendaPage'))
 const LabCatalogue = lazy(() => import('@/features/clinical/LabCataloguePage'))
 const MyRecords = lazy(() => import('@/features/clinical/MyRecordsPage'))
@@ -76,6 +77,7 @@ export default function AppRoutes() {
         <Route path="/purchasing" element={<ProtectedRoute allow={['inventory_manager', 'super_admin']}><Purchasing /></ProtectedRoute>} />
         <Route path="/wards" element={<ProtectedRoute allow={['ward_manager', 'hospital_admin', 'super_admin']}><Wards /></ProtectedRoute>} />
         <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
+        <Route path="/prescriptions" element={<ProtectedRoute allow={['pharmacist', 'super_admin']}><Prescriptions /></ProtectedRoute>} />
         <Route path="/addenda" element={<ProtectedRoute allow={['doctor']}><Addenda /></ProtectedRoute>} />
         <Route path="/lab-catalogue" element={<ProtectedRoute allow={['hospital_admin', 'super_admin']}><LabCatalogue /></ProtectedRoute>} />
         <Route path="/my-records" element={<ProtectedRoute><MyRecords /></ProtectedRoute>} />
