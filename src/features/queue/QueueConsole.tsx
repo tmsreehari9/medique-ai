@@ -26,13 +26,15 @@ export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' })
   const [walk, setWalk] = useState({ patient: '', doctor: '', priority: false, reason: '' })
 
   const load = useCallback(async () => {
-    const [d, t, a] = await Promise.all([
+    const [d, t, a, act] = await Promise.all([
       supabase.from('doctors').select('id,full_name,user_id').eq('is_active', true).order('full_name'),
       supabase.from('queue_tokens').select('id,doctor_id,token_number,status,priority,priority_reason,sort_time,patients(full_name,patient_code)').eq('queue_date', todayStr()).order('token_number'),
       mode === 'reception' ? supabase.from('appointments').select('id,slot_start,status,doctor_id,patients(full_name,patient_code),doctors(full_name)').gte('slot_start', dayStart()).lt('slot_start', dayStart(1)).in('status', ['booked', 'confirmed']).order('slot_start') : Promise.resolve({ data: [] }),
+      mode === 'doctor' ? supabase.rpc('acting_doctor_id') : Promise.resolve({ data: null }),
     ])
     const all = (d.data as Doc[]) ?? []
-    setDocs(mode === 'doctor' ? all.filter((x) => x.user_id === session?.user.id) : all)
+    const actingId = (act.data as string | null) ?? null
+    setDocs(mode === 'doctor' ? (actingId ? all.filter((x) => x.id === actingId) : all.filter((x) => x.user_id === session?.user.id)) : all)
     setToks((t.data as unknown as Tok[]) ?? []); setAppts((a.data as unknown as Appt[]) ?? []); setLoading(false)
   }, [mode, session?.user.id])
 
@@ -97,7 +99,12 @@ export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' })
           </section>
         </div>)}
 
-      {byDoc.length === 0 ? <p className="glass mt-6 rounded-glass p-6 text-mute">{mode === 'doctor' ? 'No doctor profile is linked to your account yet. Ask an administrator to link it.' : 'No active doctors.'}</p> : (
+      {byDoc.length === 0 ? (
+        <div className="glass mt-6 flex flex-wrap items-center justify-between gap-3 rounded-glass p-6 text-mute">
+          <span>{mode === 'doctor' ? 'No doctor profile is active for this session yet. Select your doctor profile or ask an administrator to link it.' : 'No active doctors.'}</span>
+          {mode === 'doctor' && <Link className="btn btn-primary" to="/doctor/select">Select doctor &amp; PIN</Link>}
+        </div>
+      ) : (
         <ul className="mt-6 grid gap-4 md:grid-cols-2">{byDoc.map(({ d, active, waiting, done }) => (
           <li key={d.id} className="glass rounded-glass p-6">
             <h2 className="text-xl font-bold">{d.full_name}</h2><p className="text-sm text-mute">Seen today: {done} · Waiting: {waiting.length}</p>
