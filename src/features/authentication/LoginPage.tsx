@@ -1,3 +1,4 @@
+import GoogleButton from './GoogleButton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
@@ -50,6 +51,7 @@ export default function LoginPage() {
       <section className="glass rounded-glass p-8">
         <h2 className="text-2xl font-bold">{step === 'email' ? 'Sign in' : 'Enter your code'}</h2>
         {!isSupabaseConfigured && <p role="alert" className="mt-3 rounded-pane bg-warn/15 p-3 text-sm">Supabase is not configured yet. Add your keys to .env.local (see README).</p>}
+        {step === 'email' && <GoogleButton />}
         {step === 'email' ? (
           <form onSubmit={sendCode} className="mt-6 space-y-4" noValidate>
             <label className="block text-sm font-medium" htmlFor="email">Email address</label>

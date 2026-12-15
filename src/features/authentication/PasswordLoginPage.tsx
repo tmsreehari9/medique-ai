@@ -17,7 +17,8 @@ export default function PasswordLoginPage() {
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pw })
     if (error || !data.user) {
       setBusy(false)
-      return setErr(error?.message.toLowerCase().includes('confirm') ? 'Confirm your email first. Use the code we sent, or sign in with an email code.' : 'Email or password is incorrect.')
+      const msg = error?.message.toLowerCase() ?? ''
+      return setErr(msg.includes('confirm') ? 'Confirm your email first. Use the code we sent, or sign in with an email code.' : msg.includes('rate') ? 'Too many sign-in attempts. Please wait a minute and try again.' : 'Email or password is incorrect.')
     }
     const { data: rows } = await supabase.from('user_roles').select('role').eq('user_id', data.user.id)
     nav(homeFor((rows ?? []).map((r) => r.role as AppRole)), { replace: true })

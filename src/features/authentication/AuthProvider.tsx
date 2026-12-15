@@ -9,22 +9,38 @@ export const useAuth = () => useContext(Ctx)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [roles, setRoles] = useState<AppRole[]>([])
-  const [loading, setLoading] = useState(isSupabaseConfigured)
+  const [sessionReady, setSessionReady] = useState(!isSupabaseConfigured)
+  const [rolesState, setRolesState] = useState<{ userId: string | null; roles: AppRole[] }>({ userId: null, roles: [] })
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); if (!data.session) setLoading(false) })
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); if (!s) { setRoles([]); setLoading(false) } })
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setSessionReady(true) })
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      setSession(s); setSessionReady(true)
+      if (!s) setRolesState({ userId: null, roles: [] })
+    })
     return () => sub.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
     if (!session) return
-    supabase.from('user_roles').select('role').eq('user_id', session.user.id).then(({ data }) => {
-      setRoles((data ?? []).map((r) => r.role as AppRole)); setLoading(false)
+    let cancelled = false
+    const uid = session.user.id
+    supabase.from('user_roles').select('role').eq('user_id', uid).then(({ data }) => {
+      if (!cancelled) setRolesState({ userId: uid, roles: (data ?? []).map((r) => r.role as AppRole) })
+    }, () => {
+      if (!cancelled) setRolesState({ userId: uid, roles: [] })
     })
-  }, [session])
+    return () => { cancelled = true }
+  }, [session?.user.id])
 
-  return <Ctx.Provider value={{ session, roles, loading, signOut: async () => { await supabase.auth.signOut() } }}>{children}</Ctx.Provider>
+  const roles = session && rolesState.userId === session.user.id ? rolesState.roles : []
+  const loading = !sessionReady || Boolean(session && rolesState.userId !== session.user.id)
+
+  const signOut = async () => {
+    if (roles.includes('doctor')) await supabase.rpc('end_doctor_session').then(undefined, () => undefined)
+    await supabase.auth.signOut()
+  }
+
+  return <Ctx.Provider value={{ session, roles, loading, signOut }}>{children}</Ctx.Provider>
 }
