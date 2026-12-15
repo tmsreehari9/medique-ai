@@ -10,9 +10,12 @@ export default function AddendaPage() {
   const [msg, setMsg] = useState('')
   const load = async () => {
     if (!session) return
-    const { data, error } = await supabase.from('consultations')
+    const { data: actingId } = await supabase.rpc('acting_doctor_id')
+    let q = supabase.from('consultations')
       .select('id,chief_complaint,finalized_at,patients(full_name,patient_code),doctors!inner(user_id),consultation_addenda(id,note,created_at)')
-      .eq('status', 'final').eq('doctors.user_id', session.user.id).order('finalized_at', { ascending: false }).limit(30)
+      .eq('status', 'final').order('finalized_at', { ascending: false }).limit(30)
+    q = actingId ? q.eq('doctor_id', actingId as string) : q.eq('doctors.user_id', session.user.id)
+    const { data, error } = await q
     if (error) setMsg(error.message)
     else setRows(data as unknown as Cons[])
   }
