@@ -18,6 +18,9 @@ const AdminLayout = lazy(() => import('@/features/admin/AdminLayout'))
 const AdminDepartments = lazy(() => import('@/features/admin/AdminDepartments'))
 const AdminDoctors = lazy(() => import('@/features/admin/AdminDoctors'))
 const AdminSettings = lazy(() => import('@/features/admin/AdminSettings'))
+const AdminMonitor = lazy(() => import('@/features/admin/AdminMonitor'))
+const AdminPatients = lazy(() => import('@/features/admin/AdminPatients'))
+const AdminAppointments = lazy(() => import('@/features/admin/AdminAppointments'))
 const QueueDisplay = lazy(() => import('@/features/queue/QueueDisplayPage'))
 const QueueConsole = lazy(() => import('@/features/queue/QueueConsole'))
 const Consultation = lazy(() => import('@/features/clinical/ConsultationPage'))
@@ -91,9 +94,12 @@ export default function AppRoutes() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/book" element={<ProtectedRoute allow={['patient']}><Booking /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute allow={['super_admin', 'hospital_admin']}><AdminLayout /></ProtectedRoute>}>
-          <Route index element={<AdminDepartments />} />
+          <Route index element={<AdminMonitor />} />
+          <Route path="monitor" element={<AdminMonitor />} />
           <Route path="departments" element={<AdminDepartments />} />
           <Route path="doctors" element={<AdminDoctors />} />
+          <Route path="patients" element={<AdminPatients />} />
+          <Route path="appointments" element={<AdminAppointments />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
         {soon.map(([p, t, ph]) => <Route key={p} path={p} element={<ComingSoon title={t} phase={ph} />} />)}
