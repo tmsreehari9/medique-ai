@@ -48,15 +48,16 @@ export function playChime(): void {
   }
 }
 
-export function announceText(text: string, options?: { chime?: boolean }): boolean {
+export function announceText(text: string, options?: { chime?: boolean; lang?: string }): boolean {
   if (!isSpeechSupported() || !text.trim()) return false
   const chime = options?.chime ?? true
+  const lang = options?.lang ?? 'en-IN'
   if (chime) playChime()
   const speak = () => {
     try {
       window.speechSynthesis.cancel()
       const u = new SpeechSynthesisUtterance(text)
-      u.lang = 'en-IN'
+      u.lang = lang
       u.rate = 0.95
       u.pitch = 1
       window.speechSynthesis.speak(u)
