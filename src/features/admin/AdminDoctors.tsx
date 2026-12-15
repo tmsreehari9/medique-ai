@@ -3,12 +3,16 @@ import { supabase } from '@/lib/supabase'
 import { WEEKDAYS } from '@/lib/slug'
 import { Field } from '@/components/ui/Field'
 
-interface Doc { id: string; doctor_code: string; full_name: string; department_id: string; qualification: string | null; specialization: string | null
-  experience_years: number | null; consultation_fee: number | null; biography: string | null; is_active: boolean; departments: { name: string } | null }
+interface Doc {
+  id: string; doctor_code: string; full_name: string; department_id: string; qualification: string | null; specialization: string | null
+  experience_years: number | null; consultation_fee: number | null; biography: string | null; is_active: boolean
+  daily_capacity?: number; break_start?: string | null; break_end?: string | null; contact_phone?: string | null
+  departments: { name: string } | null
+}
 interface Sched { id: string; weekday: number; start_time: string; end_time: string; slot_minutes: number }
 interface Leave { id: string; start_date: string; end_date: string; reason: string | null }
 interface Dept { id: string; name: string }
-const blank = { full_name: '', department_id: '', qualification: '', specialization: '', experience_years: '', consultation_fee: '', biography: '' }
+const blank = { full_name: '', department_id: '', qualification: '', specialization: '', experience_years: '', consultation_fee: '', biography: '', daily_capacity: '30', break_start: '', break_end: '', contact_phone: '' }
 
 function SchedulePanel({ doctor }: { doctor: Doc }) {
   const [sch, setSch] = useState<Sched[]>([]); const [lv, setLv] = useState<Leave[]>([])
@@ -70,6 +74,7 @@ export default function AdminDoctors() {
   const [loading, setLoading] = useState(true); const [q, setQ] = useState('')
   const [editId, setEditId] = useState<string | 'new' | null>(null); const [f, setF] = useState(blank)
   const [open, setOpen] = useState<string | null>(null)
+  const [pinDoc, setPinDoc] = useState<string | null>(null); const [pinVal, setPinVal] = useState('')
   const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -85,7 +90,8 @@ export default function AdminDoctors() {
   function edit(d: Doc | null) {
     setErr(null); setOk(null); setEditId(d ? d.id : 'new')
     setF(d ? { full_name: d.full_name, department_id: d.department_id, qualification: d.qualification ?? '', specialization: d.specialization ?? '',
-      experience_years: d.experience_years?.toString() ?? '', consultation_fee: d.consultation_fee?.toString() ?? '', biography: d.biography ?? '' } : blank)
+      experience_years: d.experience_years?.toString() ?? '', consultation_fee: d.consultation_fee?.toString() ?? '', biography: d.biography ?? '',
+      daily_capacity: d.daily_capacity?.toString() ?? '30', break_start: d.break_start?.slice(0, 5) ?? '', break_end: d.break_end?.slice(0, 5) ?? '', contact_phone: d.contact_phone ?? '' } : blank)
   }
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -93,9 +99,11 @@ export default function AdminDoctors() {
     if (!f.department_id) return setErr('Choose a department.')
     const exp = f.experience_years === '' ? null : Number(f.experience_years)
     const fee = f.consultation_fee === '' ? null : Number(f.consultation_fee)
-    if ((exp !== null && (!Number.isInteger(exp) || exp < 0)) || (fee !== null && (!(fee >= 0)))) return setErr('Experience and fee must be 0 or more.')
+    const cap = f.daily_capacity === '' ? 30 : Number(f.daily_capacity)
+    if ((exp !== null && (!Number.isInteger(exp) || exp < 0)) || (fee !== null && (!(fee >= 0))) || !Number.isInteger(cap) || cap < 1) return setErr('Check experience, fee, and daily capacity.')
     const body = { full_name: f.full_name.trim(), department_id: f.department_id, qualification: f.qualification || null, specialization: f.specialization || null,
-      experience_years: exp, consultation_fee: fee, biography: f.biography || null }
+      experience_years: exp, consultation_fee: fee, biography: f.biography || null, daily_capacity: cap,
+      break_start: f.break_start || null, break_end: f.break_end || null, contact_phone: f.contact_phone || null }
     const { error } = editId === 'new' ? await supabase.from('doctors').insert(body) : await supabase.from('doctors').update(body).eq('id', editId!)
     if (error) return setErr('The doctor could not be saved.')
     setErr(null); setOk(editId === 'new' ? 'Doctor added' : 'Doctor saved'); setEditId(null); load()
@@ -103,6 +111,13 @@ export default function AdminDoctors() {
   async function toggle(d: Doc) {
     const { error } = await supabase.from('doctors').update({ is_active: !d.is_active }).eq('id', d.id)
     if (error) return setErr('Status could not be changed.'); setOk(d.is_active ? 'Doctor deactivated' : 'Doctor activated'); load()
+  }
+  async function savePin(e: FormEvent) {
+    e.preventDefault()
+    if (!pinDoc || !/^\d{6}$/.test(pinVal)) return setErr('PIN must be exactly 6 digits.')
+    const { error } = await supabase.rpc('set_doctor_pin', { p_doctor: pinDoc, p_pin: pinVal })
+    if (error) return setErr(error.message)
+    setErr(null); setOk('Doctor 6-digit PIN updated.'); setPinDoc(null); setPinVal('')
   }
   const shown = docs.filter((d) => d.full_name.toLowerCase().includes(q.toLowerCase()) || (d.departments?.name ?? '').toLowerCase().includes(q.toLowerCase()))
 
@@ -118,6 +133,10 @@ export default function AdminDoctors() {
           <Field label="Specialization" name="sp" value={f.specialization} onChange={(e) => setF({ ...f, specialization: e.target.value })} />
           <Field label="Experience (years)" name="ex" type="number" min="0" value={f.experience_years} onChange={(e) => setF({ ...f, experience_years: e.target.value })} />
           <Field label="Consultation fee (₹), blank uses the department fee" name="fe" type="number" min="0" value={f.consultation_fee} onChange={(e) => setF({ ...f, consultation_fee: e.target.value })} />
+          <Field label="Daily patient capacity" name="cap" type="number" min="1" max="200" value={f.daily_capacity} onChange={(e) => setF({ ...f, daily_capacity: e.target.value })} />
+          <Field label="Contact phone" name="ph" value={f.contact_phone} onChange={(e) => setF({ ...f, contact_phone: e.target.value })} />
+          <Field label="Break start" name="bs" type="time" value={f.break_start} onChange={(e) => setF({ ...f, break_start: e.target.value })} />
+          <Field label="Break end" name="be" type="time" value={f.break_end} onChange={(e) => setF({ ...f, break_end: e.target.value })} />
           <div className="sm:col-span-2"><Field label="Biography" name="bio" value={f.biography} onChange={(e) => setF({ ...f, biography: e.target.value })} /></div>
           <div className="flex gap-2 sm:col-span-2"><button className="btn btn-primary">Save doctor</button><button type="button" className="btn btn-glass" onClick={() => setEditId(null)}>Cancel</button></div>
         </form>)}
@@ -129,10 +148,18 @@ export default function AdminDoctors() {
               <div><p className="font-semibold">{d.full_name} <span className="text-sm font-normal text-mute">{d.doctor_code}</span></p><p className="text-sm text-mute">{d.departments?.name} · {d.is_active ? 'Active' : 'Inactive'}</p></div>
               <div className="flex flex-wrap gap-2">
                 <button className="btn btn-glass !min-h-[40px]" onClick={() => setOpen(open === d.id ? null : d.id)} aria-expanded={open === d.id}>Schedule</button>
+                <button className="btn btn-glass !min-h-[40px]" onClick={() => { setPinDoc(pinDoc === d.id ? null : d.id); setPinVal('') }}>Set PIN</button>
                 <button className="btn btn-glass !min-h-[40px]" onClick={() => edit(d)}>Edit</button>
                 <button className="btn btn-glass !min-h-[40px]" onClick={() => toggle(d)}>{d.is_active ? 'Deactivate' : 'Activate'}</button>
               </div>
             </div>
+            {pinDoc === d.id && (
+              <form onSubmit={savePin} className="mt-3 flex flex-wrap items-center gap-2 rounded-pane border border-mute/20 p-3">
+                <input className="field max-w-[160px]" inputMode="numeric" maxLength={6} placeholder="6-digit PIN" aria-label="6-digit PIN" value={pinVal} onChange={(e) => setPinVal(e.target.value.replace(/\D/g, ''))} />
+                <button className="btn btn-primary !min-h-[38px] text-sm">Save PIN</button>
+                <button type="button" className="btn btn-glass !min-h-[38px] text-sm" onClick={() => setPinDoc(null)}>Cancel</button>
+              </form>
+            )}
             {open === d.id && <SchedulePanel doctor={d} />}
           </li>))}</ul>)}
     </section>

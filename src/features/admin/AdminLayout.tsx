@@ -1,9 +1,12 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { Building2, Settings, Stethoscope } from 'lucide-react'
+import { Activity, Building2, CalendarCog, Settings, Stethoscope, Users } from 'lucide-react'
 
 const items = [
+  { to: '/admin/monitor', label: 'Live monitor', icon: Activity },
   { to: '/admin/departments', label: 'Departments', icon: Building2 },
-  { to: '/admin/doctors', label: 'Doctors and schedules', icon: Stethoscope },
+  { to: '/admin/doctors', label: 'Doctors & PINs', icon: Stethoscope },
+  { to: '/admin/patients', label: 'Patients', icon: Users },
+  { to: '/admin/appointments', label: 'Appointments', icon: CalendarCog },
   { to: '/admin/settings', label: 'Hospital settings', icon: Settings },
 ]
 export default function AdminLayout() {
