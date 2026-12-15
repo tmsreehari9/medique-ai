@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { Volume2, VolumeX } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/features/authentication/AuthProvider'
 import { timeIST } from '@/lib/slug'
+import { announceText, formatTokenAnnouncement, isSpeechSupported, loadVoiceEnabled, saveVoiceEnabled } from '@/lib/voice'
 
 interface Doc { id: string; full_name: string; user_id: string | null }
 interface Appt { id: string; slot_start: string; status: string; doctor_id: string; patients: { full_name: string; patient_code: string } | null; doctors: { full_name: string } | null }
@@ -24,6 +26,10 @@ export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' })
   const [loading, setLoading] = useState(true); const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [q, setQ] = useState(''); const [found, setFound] = useState<Pat[] | null>(null)
   const [walk, setWalk] = useState({ patient: '', doctor: '', priority: false, reason: '' })
+  const [voiceOn, setVoiceOn] = useState(() => loadVoiceEnabled('lifecare_staff_voice'))
+  const prevCalledRef = useRef<Record<string, number> | null>(null)
+  const voiceRef = useRef(voiceOn)
+  voiceRef.current = voiceOn
 
   const load = useCallback(async () => {
     const [d, t, a, act] = await Promise.all([
@@ -34,8 +40,24 @@ export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' })
     ])
     const all = (d.data as Doc[]) ?? []
     const actingId = (act.data as string | null) ?? null
-    setDocs(mode === 'doctor' ? (actingId ? all.filter((x) => x.id === actingId) : all.filter((x) => x.user_id === session?.user.id)) : all)
-    setToks((t.data as unknown as Tok[]) ?? []); setAppts((a.data as unknown as Appt[]) ?? []); setLoading(false)
+    const visibleDocs = mode === 'doctor' ? (actingId ? all.filter((x) => x.id === actingId) : all.filter((x) => x.user_id === session?.user.id)) : all
+    const tokList = (t.data as unknown as Tok[]) ?? []
+    setDocs(visibleDocs); setToks(tokList); setAppts((a.data as unknown as Appt[]) ?? []); setLoading(false)
+
+    const nextCalled: Record<string, number> = {}
+    for (const tok of tokList) {
+      if (tok.status === 'called') nextCalled[tok.doctor_id] = tok.token_number
+    }
+    if (prevCalledRef.current && voiceRef.current) {
+      for (const doc of visibleDocs) {
+        const num = nextCalled[doc.id]
+        if (num && prevCalledRef.current[doc.id] !== num) {
+          announceText(formatTokenAnnouncement({ tokenNumber: num, doctorName: doc.full_name }))
+          break
+        }
+      }
+    }
+    prevCalledRef.current = nextCalled
   }, [mode, session?.user.id])
 
   useEffect(() => {
@@ -66,10 +88,26 @@ export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' })
   }), [docs, toks])
 
   if (loading) return <p role="status" className="p-10 text-mute">Loading the queue…</p>
+  const toggleVoice = () => {
+    const next = !voiceOn
+    setVoiceOn(next)
+    saveVoiceEnabled(next, 'lifecare_staff_voice')
+    if (next) announceText('Voice call announcements enabled.')
+  }
   return (
     <main className="mx-auto w-[min(1120px,calc(100%-24px))] py-10">
-      <h1 className="text-3xl font-bold">{mode === 'reception' ? 'Reception queue' : 'My queue'}</h1>
-      <p className="mt-1 text-sm text-mute">Updates live. Emergencies do not use this queue; follow the hospital’s clinical triage procedure.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold">{mode === 'reception' ? 'Reception queue' : 'My queue'}</h1>
+          <p className="mt-1 text-sm text-mute">Updates live. Emergencies do not use this queue; follow the hospital’s clinical triage procedure.</p>
+        </div>
+        {isSpeechSupported() && (
+          <button type="button" onClick={toggleVoice} aria-pressed={voiceOn} className={`btn ${voiceOn ? 'btn-primary' : 'btn-glass'}`}>
+            {voiceOn ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+            {voiceOn ? 'Voice call: On' : 'Enable voice call'}
+          </button>
+        )}
+      </div>
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-4 rounded-pane p-3 ${msg.ok ? 'bg-ok/10 text-ok' : 'bg-crit/10 text-crit'}`}>{msg.text}</p>}
 
       {mode === 'reception' && (
@@ -116,6 +154,7 @@ export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' })
                   {active.status === 'called' && <button className="btn btn-primary !min-h-[40px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: active.id, p_status: 'in_consultation' }), 'Consultation started.')}>Start consultation</button>}
                   {active.status === 'in_consultation' && <button className="btn btn-primary !min-h-[40px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: active.id, p_status: 'completed' }), 'Consultation completed.')}>Complete</button>}
                   {mode === 'doctor' && <Link className="btn btn-glass !min-h-[40px]" to={`/doctor/consultation/${active.id}`}>Open consultation</Link>}
+                  {active.status === 'called' && <button className="btn btn-glass !min-h-[40px]" onClick={() => announceText(formatTokenAnnouncement({ tokenNumber: active.token_number, doctorName: d.full_name }))}><Volume2 size={16} aria-hidden /> Announce</button>}
                   {active.status === 'called' && <button className="btn btn-glass !min-h-[40px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: active.id, p_status: 'skipped' }), 'Token skipped.')}>Skip, not present</button>}
                 </div></>) : <p className="text-sm text-mute">No token active.</p>}
             </div>
