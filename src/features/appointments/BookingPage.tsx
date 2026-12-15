@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Volume2, VolumeX } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { timeIST } from '@/lib/slug'
+import { announceText, isSpeechSupported, loadVoiceEnabled, saveVoiceEnabled } from '@/lib/voice'
 
 interface Dept { id: string; name: string }
 interface Doc { id: string; full_name: string; specialization: string | null }
@@ -21,6 +22,14 @@ export default function BookingPage() {
   const [crowd, setCrowd] = useState<Record<string, number> | null>(null)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const [done, setDone] = useState<{ when: string; who: string } | null>(null)
+  const [voiceOn, setVoiceOn] = useState(() => loadVoiceEnabled('lifecare_patient_voice'))
+
+  const toggleVoice = () => {
+    const next = !voiceOn
+    setVoiceOn(next)
+    saveVoiceEnabled(next, 'lifecare_patient_voice')
+    if (next) announceText('Voice call alerts enabled for your appointment.')
+  }
 
   useEffect(() => {
     setCrowd(null)
@@ -60,7 +69,10 @@ export default function BookingPage() {
       if (error.message.includes('slot_unavailable')) { setErr('Someone just took that time, or you already have an appointment then. Pick another time.'); return loadSlots() }
       return setErr('We could not book that appointment. Please try again.')
     }
-    setDone({ when: `${new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }).format(new Date(slot.slot_start))} at ${timeIST(slot.slot_start)}`, who: docs.find((d) => d.id === doc)?.full_name ?? 'your doctor' })
+    const when = `${new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }).format(new Date(slot.slot_start))} at ${timeIST(slot.slot_start)}`
+    const who = docs.find((d) => d.id === doc)?.full_name ?? 'your doctor'
+    setDone({ when, who })
+    if (voiceOn) announceText(`Appointment booked with ${who}, ${when}. Voice call alerts are enabled for your turn.`)
   }
 
   const step = done ? 5 : slot ? 4 : doc ? 3 : dept ? 2 : 1
@@ -70,6 +82,17 @@ export default function BookingPage() {
         <CheckCircle2 className="mx-auto text-ok" size={48} aria-hidden />
         <h1 className="mt-4 text-3xl font-bold">Appointment booked</h1>
         <p className="mt-2 text-mute">{done.who}, {done.when}.</p>
+        {isSpeechSupported() && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={toggleVoice} aria-pressed={voiceOn} className={`btn ${voiceOn ? 'btn-primary' : 'btn-glass'}`}>
+              {voiceOn ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+              {voiceOn ? 'Voice call alert: On' : 'Enable voice call alert'}
+            </button>
+            <button type="button" onClick={() => announceText(`Appointment booked with ${done.who}, ${done.when}.`)} className="btn btn-glass">
+              <Volume2 size={18} aria-hidden /> Test voice call
+            </button>
+          </div>
+        )}
         <Link to="/portal" className="btn btn-primary mt-6">View my appointments</Link>
       </section>
     </main>
@@ -77,7 +100,15 @@ export default function BookingPage() {
 
   return (
     <main className="mx-auto w-[min(760px,calc(100%-24px))] py-14">
-      <h1 className="text-4xl font-bold">Book an appointment</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-4xl font-bold">Book an appointment</h1>
+        {isSpeechSupported() && (
+          <button type="button" onClick={toggleVoice} aria-pressed={voiceOn} className={`btn ${voiceOn ? 'btn-primary' : 'btn-glass'}`}>
+            {voiceOn ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+            {voiceOn ? 'Voice call: On' : 'Enable voice call'}
+          </button>
+        )}
+      </div>
       <p className="mt-2 text-mute" aria-live="polite">Step {step} of 4</p>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-mute/20" aria-hidden><div className="h-full rounded-full bg-teal transition-[width] duration-500" style={{ width: `${(step / 4) * 100}%` }} /></div>
 
