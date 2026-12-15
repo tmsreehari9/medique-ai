@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, UserRound, ShieldAlert } from 'lucide-react'
+import { Bell, CalendarClock, Mic, ShieldAlert, UserRound } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Field } from '@/components/ui/Field'
 import PatientRecords from '@/features/clinical/PatientRecords'
 import TokenCard from '@/features/queue/TokenCard'
 import { mobile } from '@/features/authentication/schemas'
+import VoiceConsultationAssistant from './VoiceConsultationAssistant'
 
 interface Patient { id: string; patient_code: string; full_name: string; date_of_birth: string | null; gender: string | null; email: string | null
   mobile: string | null; address: string | null; emergency_contact_name: string | null; emergency_contact_phone: string | null }
@@ -29,6 +30,8 @@ export default function PortalPage() {
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({ mobile: '', address: '', emergency_contact_name: '', emergency_contact_phone: '' })
   const [formErr, setFormErr] = useState<string | null>(null)
+  const [voiceOpen, setVoiceOpen] = useState(false)
+  const [delConfirm, setDelConfirm] = useState(false)
 
   const load = useCallback(async () => {
     setError(null)
@@ -68,12 +71,31 @@ export default function PortalPage() {
     setFormErr(null); setEditing(false); setNotice('Profile saved'); load()
   }
 
+  async function requestDelete() {
+    const { error: e } = await supabase.rpc('request_account_deletion')
+    setDelConfirm(false)
+    if (e) return setError('Could not submit deletion request.')
+    setNotice('Account deletion request recorded. Clinical records remain protected under retention policy.')
+    load()
+  }
+
   if (loading) return <p role="status" className="p-10 text-mute">Loading your portal…</p>
 
   return (
     <main className="mx-auto w-[min(1120px,calc(100%-24px))] py-12">
-      <h1 className="text-4xl font-bold">Hello, {patient?.full_name.split(' ')[0] ?? 'there'}</h1>
-      {patient && <p className="mt-1 text-mute">Patient ID <span className="font-semibold text-ink">{patient.patient_code}</span></p>}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-4xl font-bold">Hello, {patient?.full_name.split(' ')[0] ?? 'there'}</h1>
+          {patient && <p className="mt-1 text-mute">Patient ID <span className="font-semibold text-ink">{patient.patient_code}</span></p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => setVoiceOpen((v) => !v)} className="btn btn-primary !px-6 !py-3 text-base shadow-lg">
+            <Mic size={20} aria-hidden /> START VOICE CONSULTATION
+          </button>
+          <Link to="/notifications" className="btn btn-glass"><Bell size={18} aria-hidden /> Notifications</Link>
+        </div>
+      </div>
+      {voiceOpen && patient && <VoiceConsultationAssistant patient={patient} onClose={() => setVoiceOpen(false)} onBooked={load} />}
       <TokenCard />
       {error && <p role="alert" className="mt-4 rounded-pane bg-crit/10 p-3 text-crit">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-pane bg-ok/10 p-3 text-ok">{notice}</p>}
@@ -133,7 +155,17 @@ export default function PortalPage() {
                 <div><dt className="text-mute">Mobile</dt><dd>{patient.mobile}</dd></div>
                 <div><dt className="text-mute">Address</dt><dd>{patient.address}</dd></div>
                 <div><dt className="text-mute">Emergency contact</dt><dd>{patient.emergency_contact_name} · {patient.emergency_contact_phone}</dd></div>
-                <button className="btn btn-glass mt-2" onClick={() => setEditing(true)}>Edit details</button>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button className="btn btn-glass" onClick={() => setEditing(true)}>Edit details</button>
+                  {!delConfirm ? (
+                    <button type="button" className="btn btn-glass text-sm text-crit" onClick={() => setDelConfirm(true)}>Request deletion</button>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" className="btn btn-primary !min-h-[36px] text-xs" onClick={() => void requestDelete()}>Confirm request</button>
+                      <button type="button" className="btn btn-glass !min-h-[36px] text-xs" onClick={() => setDelConfirm(false)}>Cancel</button>
+                    </div>
+                  )}
+                </div>
               </dl>
             )}
             {editing && (
