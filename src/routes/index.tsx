@@ -40,6 +40,7 @@ const Wards = lazy(() => import('@/features/clinical/WardsPage'))
 const Documents = lazy(() => import('@/features/clinical/DocumentsPage'))
 const Prescriptions = lazy(() => import('@/features/clinical/PrescriptionsPage'))
 const Addenda = lazy(() => import('@/features/clinical/AddendaPage'))
+const DoctorSelect = lazy(() => import('@/features/clinical/DoctorSelectPage'))
 const LabCatalogue = lazy(() => import('@/features/clinical/LabCataloguePage'))
 const MyRecords = lazy(() => import('@/features/clinical/MyRecordsPage'))
 
@@ -79,6 +80,7 @@ export default function AppRoutes() {
         <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
         <Route path="/prescriptions" element={<ProtectedRoute allow={['pharmacist', 'super_admin']}><Prescriptions /></ProtectedRoute>} />
         <Route path="/addenda" element={<ProtectedRoute allow={['doctor']}><Addenda /></ProtectedRoute>} />
+        <Route path="/doctor/select" element={<ProtectedRoute allow={['doctor']}><DoctorSelect /></ProtectedRoute>} />
         <Route path="/lab-catalogue" element={<ProtectedRoute allow={['hospital_admin', 'super_admin']}><LabCatalogue /></ProtectedRoute>} />
         <Route path="/my-records" element={<ProtectedRoute><MyRecords /></ProtectedRoute>} />
         <Route path="/queue" element={<QueueDisplay />} />
