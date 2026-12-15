@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Volume2, VolumeX } from 'lucide-react'
+import { Clock, Volume2, VolumeX } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/features/authentication/AuthProvider'
 import { timeIST } from '@/lib/slug'
 import { announceText, formatTokenAnnouncement, isSpeechSupported, loadVoiceEnabled, saveVoiceEnabled } from '@/lib/voice'
 
-interface Doc { id: string; full_name: string; user_id: string | null }
+interface Doc { id: string; full_name: string; specialization: string | null; user_id: string | null }
 interface Appt { id: string; slot_start: string; status: string; doctor_id: string; patients: { full_name: string; patient_code: string } | null; doctors: { full_name: string } | null }
-interface Tok { id: string; doctor_id: string; token_number: number; status: string; priority: number; priority_reason: string | null; sort_time: string; patients: { full_name: string; patient_code: string } | null }
+interface Tok {
+  id: string; doctor_id: string; token_number: number; status: string; priority: number; priority_reason: string | null
+  sort_time: string; issued_at: string; called_at: string | null; started_at: string | null
+  patients: { full_name: string; patient_code: string } | null
+  appointments: { slot_start: string; reason: string | null } | null
+}
 interface Pat { id: string; full_name: string; patient_code: string; mobile: string | null }
 
 const ERR: Record<string, string> = {
@@ -18,7 +23,11 @@ const ERR: Record<string, string> = {
   forbidden: 'You are not allowed to do that.', doctor_unavailable: 'That doctor is not available.',
 }
 const dayStart = (offset = 0) => { const d = new Date(Date.now() + 5.5 * 3600e3 + offset * 864e5).toISOString().slice(0, 10); return `${d}T00:00:00+05:30` }
-const todayStr = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10)
+const fmtElapsed = (iso: string | null, nowMs: number) => {
+  if (!iso) return '00:00'
+  const sec = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000))
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
+}
 
 export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' }) {
   const { session } = useAuth()
@@ -27,14 +36,21 @@ export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' })
   const [q, setQ] = useState(''); const [found, setFound] = useState<Pat[] | null>(null)
   const [walk, setWalk] = useState({ patient: '', doctor: '', priority: false, reason: '' })
   const [voiceOn, setVoiceOn] = useState(() => loadVoiceEnabled('lifecare_staff_voice'))
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const prevCalledRef = useRef<Record<string, number> | null>(null)
   const voiceRef = useRef(voiceOn)
   voiceRef.current = voiceOn
 
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+
   const load = useCallback(async () => {
+    const todayIso = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10)
     const [d, t, a, act] = await Promise.all([
-      supabase.from('doctors').select('id,full_name,user_id').eq('is_active', true).order('full_name'),
-      supabase.from('queue_tokens').select('id,doctor_id,token_number,status,priority,priority_reason,sort_time,patients(full_name,patient_code)').eq('queue_date', todayStr()).order('token_number'),
+      supabase.from('doctors').select('id,full_name,specialization,user_id').eq('is_active', true).order('full_name'),
+      supabase.from('queue_tokens').select('id,doctor_id,token_number,status,priority,priority_reason,sort_time,issued_at,called_at,started_at,patients(full_name,patient_code),appointments(slot_start,reason)').eq('queue_date', todayIso).order('token_number'),
       mode === 'reception' ? supabase.from('appointments').select('id,slot_start,status,doctor_id,patients(full_name,patient_code),doctors(full_name)').gte('slot_start', dayStart()).lt('slot_start', dayStart(1)).in('status', ['booked', 'confirmed']).order('slot_start') : Promise.resolve({ data: [] }),
       mode === 'doctor' ? supabase.rpc('acting_doctor_id') : Promise.resolve({ data: null }),
     ])
@@ -145,23 +161,51 @@ export default function QueueConsole({ mode }: { mode: 'reception' | 'doctor' })
       ) : (
         <ul className="mt-6 grid gap-4 md:grid-cols-2">{byDoc.map(({ d, active, waiting, done }) => (
           <li key={d.id} className="glass rounded-glass p-6">
-            <h2 className="text-xl font-bold">{d.full_name}</h2><p className="text-sm text-mute">Seen today: {done} · Waiting: {waiting.length}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xl font-bold">{d.full_name}</h2>
+                {d.specialization && <p className="text-xs text-mute">{d.specialization}</p>}
+              </div>
+              <p className="text-sm text-mute">Total: {done + waiting.length + (active ? 1 : 0)} · Done: {done} · Waiting: {waiting.length}</p>
+            </div>
             <div className="mt-3 rounded-pane border border-mute/20 p-3">
               {active ? (<>
-                <p className="text-sm text-mute">{active.status === 'called' ? 'Called' : 'In consultation'}</p>
-                <p className="font-display text-3xl font-bold text-brand">#{active.token_number}</p><p className="text-sm">{active.patients?.full_name} ({active.patients?.patient_code})</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-mute">{active.status === 'called' ? 'Called' : 'In consultation'}</p>
+                  {active.status === 'in_consultation' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                      <Clock size={12} aria-hidden /> {fmtElapsed(active.started_at, nowMs)}
+                    </span>
+                  )}
+                </div>
+                <p className="font-display text-3xl font-bold text-brand">#{active.token_number}</p>
+                <p className="text-sm font-medium">{active.patients?.full_name} ({active.patients?.patient_code})</p>
+                {active.appointments?.reason && <p className="mt-1 text-xs text-mute">Concern: {active.appointments.reason}</p>}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {active.status === 'called' && <button className="btn btn-primary !min-h-[40px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: active.id, p_status: 'in_consultation' }), 'Consultation started.')}>Start consultation</button>}
-                  {active.status === 'in_consultation' && <button className="btn btn-primary !min-h-[40px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: active.id, p_status: 'completed' }), 'Consultation completed.')}>Complete</button>}
-                  {mode === 'doctor' && <Link className="btn btn-glass !min-h-[40px]" to={`/doctor/consultation/${active.id}`}>Open consultation</Link>}
+                  {active.status === 'in_consultation' && <button className="btn btn-primary !min-h-[40px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: active.id, p_status: 'completed' }), 'Consultation completed.')}>Complete consultation</button>}
+                  {active.status === 'in_consultation' && waiting.length > 0 && (
+                    <button className="btn btn-glass !min-h-[40px]" onClick={async () => {
+                      const { error: e1 } = await supabase.rpc('set_token_status', { p_token: active.id, p_status: 'completed' })
+                      if (e1) return setMsg({ ok: false, text: 'Could not complete consultation.' })
+                      await run(supabase.rpc('call_next_token', { p_doctor: d.id }), 'Completed and called next patient.')
+                    }}>Complete &amp; Next</button>
+                  )}
+                  {mode === 'doctor' && <Link className="btn btn-glass !min-h-[40px]" to={`/doctor/consultation/${active.id}`}>Open consultation &amp; remarks</Link>}
                   {active.status === 'called' && <button className="btn btn-glass !min-h-[40px]" onClick={() => announceText(formatTokenAnnouncement({ tokenNumber: active.token_number, doctorName: d.full_name }))}><Volume2 size={16} aria-hidden /> Announce</button>}
                   {active.status === 'called' && <button className="btn btn-glass !min-h-[40px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: active.id, p_status: 'skipped' }), 'Token skipped.')}>Skip, not present</button>}
                 </div></>) : <p className="text-sm text-mute">No token active.</p>}
             </div>
             <button className="btn btn-primary mt-3" onClick={() => run(supabase.rpc('call_next_token', { p_doctor: d.id }), 'Next token called.')}>Call next</button>
-            {waiting.length > 0 && <ol className="mt-4 space-y-1 text-sm">{waiting.map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-2"><span>#{t.token_number} {t.patients?.full_name}{t.priority ? <b className="ml-2 text-warn">Priority</b> : null}</span>
-                <button className="btn btn-glass !min-h-[36px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: t.id, p_status: 'cancelled' }), 'Token cancelled.')}>Cancel</button></li>))}</ol>}
+            {waiting.length > 0 && <ol className="mt-4 space-y-1 text-sm">{waiting.map((t, i) => {
+              const waitMins = Math.max(0, Math.floor((nowMs - new Date(t.issued_at).getTime()) / 60000))
+              return (
+                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>#{t.token_number} {t.patients?.full_name} <span className="text-xs text-mute">(pos {i + 1} · {waitMins}m wait{t.appointments?.slot_start ? ` · appt ${timeIST(t.appointments.slot_start)}` : ''})</span>{t.priority ? <b className="ml-2 text-warn">Priority</b> : null}</span>
+                  <button className="btn btn-glass !min-h-[36px]" onClick={() => run(supabase.rpc('set_token_status', { p_token: t.id, p_status: 'cancelled' }), 'Token cancelled.')}>Cancel</button>
+                </li>
+              )
+            })}</ol>}
           </li>))}</ul>)}
     </main>
   )
