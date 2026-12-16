@@ -70,3 +70,15 @@ h1, h2, h3 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; letter-s
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Scroll entrance, glow and splash effects */
+.rv { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s ease, box-shadow .9s ease; }
+.rv-in { opacity: 1; transform: none; box-shadow: 0 0 36px rgb(34 211 238 / .22); }
+.holo { background: radial-gradient(circle at 50% 40%, #0c4a6e, #020617 75%); box-shadow: 0 0 50px rgb(34 211 238 / .35), inset 0 0 40px rgb(34 211 238 / .15); border: 1px solid rgb(34 211 238 / .4); }
+.splash { animation: splash-in .5s ease both; }
+.splash-img { animation: splash-zoom 7s ease-out both; }
+.splash-btn { box-shadow: 0 0 30px rgb(34 211 238 / .7); animation: splash-pulse 1.8s ease-in-out infinite; }
+@keyframes splash-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes splash-zoom { from { transform: scale(1.12) } to { transform: scale(1) } }
+@keyframes splash-pulse { 50% { box-shadow: 0 0 55px rgb(34 211 238 / 1) } }
+@media (prefers-reduced-motion: reduce) { .rv, .splash-img, .splash-btn, .splash { animation: none !important; transition: none !important; opacity: 1; transform: none; } }
