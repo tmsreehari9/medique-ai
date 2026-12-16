@@ -1,4 +1,6 @@
 import { lazy, Suspense } from 'react'
+import WelcomeSplash from '@/components/ui/WelcomeSplash'
+import ScrollFX from '@/components/ui/ScrollFX'
 import BrowserAlerts from '@/components/layout/BrowserAlerts'
 import { Route, Routes } from 'react-router-dom'
 import Home from '@/pages/Home'
@@ -56,6 +58,8 @@ export default function AppRoutes() {
   return (
     <Suspense fallback={<p className="p-10 text-mute" role="status">Loading…</p>}>
       <BrowserAlerts />
+      <WelcomeSplash />
+      <ScrollFX />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/departments" element={<Departments />} />
