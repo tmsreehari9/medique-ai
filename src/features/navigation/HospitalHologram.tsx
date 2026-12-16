@@ -41,28 +41,28 @@ export default function HospitalHologram() {
   )
   return (
     <>
-      <div className="holo relative h-[26rem] w-full overflow-hidden rounded-glass sm:h-[32rem]">
+      <div className="holo relative z-0 h-[26rem] w-full overflow-hidden rounded-glass sm:h-[32rem]">
         {scene(false)}
-        <div className="pointer-events-none absolute left-3 top-3 text-xs text-cyan-200">Interactive hospital hologram. Tap a block.</div>
+        <div className="pointer-events-none absolute left-3 top-3 text-xs text-[#003B7A]">Interactive hospital hologram. Tap a block.</div>
         <button className="btn btn-primary absolute bottom-3 right-3" onClick={() => setOpen(true)}>Enlarge and navigate</button>
       </div>
       {open && (
-        <div className="fixed inset-0 z-[70] flex flex-col bg-slate-950 text-white md:flex-row" role="dialog" aria-modal="true" aria-label="Hospital 3D map and directions">
-          <div className="relative min-h-[45vh] flex-1">
+        <div className="fixed inset-0 z-[70] flex flex-col bg-[#001B45] text-white isolate md:flex-row" role="dialog" aria-modal="true" aria-label="Hospital 3D map and directions">
+          <div className="relative isolate min-h-[45vh] flex-1 overflow-hidden">
             <div className="absolute left-3 top-3 z-10 flex gap-2">
-              {(['3d', '2d', 'map'] as const).map((v) => <button key={v} onClick={() => setView(v)} className={`rounded-full border px-3 py-1 text-sm ${view === v ? 'bg-cyan-500 text-slate-900' : 'bg-slate-900/70'}`}>{v === '3d' ? '3D' : v === '2d' ? '2D plan' : 'Street map'}</button>)}
+              {(['3d', '2d', 'map'] as const).map((v) => <button key={v} onClick={() => setView(v)} className={`rounded-full border px-3 py-1 text-sm ${view === v ? 'bg-[#00B8B0] text-slate-900' : 'bg-slate-900/70'}`}>{v === '3d' ? '3D' : v === '2d' ? '2D plan' : 'Street map'}</button>)}
             </div>
             <button onClick={() => setOpen(false)} className="absolute right-3 top-3 z-10 rounded-full border bg-slate-900/80 px-3 py-1 text-sm" aria-label="Close">Close ✕</button>
             {view === '3d' && scene(true)}
             {view === '2d' && <Suspense fallback={null}><Map2D from={from} to={to} onPick={pick} /></Suspense>}
             {view === 'map' && <iframe title="Hospital location map" src={EMBED} className="h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
           </div>
-          <aside className="w-full space-y-3 overflow-y-auto border-l border-cyan-400/30 bg-slate-900 p-4 md:w-80">
+          <aside className="w-full space-y-3 overflow-y-auto border-l border-cyan-400/30 bg-[#003B7A] p-4 md:w-80">
             <h2 className="text-xl font-semibold">Find your way</h2>
             <button onClick={locate} className="w-full rounded border border-cyan-400/60 p-2 text-sm">Select my position</button>
             <label className="block text-sm">My position<select value={fromId} onChange={(e) => { setFromId(e.target.value); setGo(false) }} className={sel}>{spots.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
             <label className="block text-sm">Destination<select value={toId ?? ''} onChange={(e) => { if (e.target.value) pick(e.target.value) }} className={sel}><option value="">Choose a block</option>{spots.filter((s) => s.id !== fromId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-            <button disabled={!toId || toId === fromId} onClick={() => setGo(true)} className="w-full rounded bg-cyan-500 p-2 font-medium text-slate-900 disabled:opacity-40">Go</button>
+            <button disabled={!toId || toId === fromId} onClick={() => setGo(true)} className="w-full rounded bg-[#00B8B0] p-2 font-medium text-slate-900 disabled:opacity-40">Go</button>
             <p className="text-sm text-cyan-200" role="status">{info}</p>
             {steps.length > 0 && <ol className="list-decimal space-y-1 pl-5 text-sm">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
             <a href={MAPS} target="_blank" rel="noopener noreferrer" className="block rounded border border-cyan-400/60 p-2 text-center text-sm">Directions to the hospital in Google Maps</a>
