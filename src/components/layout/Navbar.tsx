@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Menu, Moon, Sun, X, HeartPulse } from 'lucide-react'
+import { Menu, Moon, Sun, X } from 'lucide-react'
 import { useTheme } from './ThemeProvider'
 import { useAuth } from '@/features/authentication/AuthProvider'
 import { homeFor } from '@/lib/roles'
@@ -20,7 +20,7 @@ export default function Navbar() {
     <header className="sticky top-3 z-40 mx-auto mt-3 w-[min(1120px,calc(100%-24px))]">
       <nav aria-label="Main" className="glass flex items-center justify-between rounded-full px-4 py-2">
         <Link to="/" className="flex items-center gap-2 font-display text-lg font-bold">
-          <HeartPulse className="text-teal" aria-hidden /> Lifecare
+          <img src="/brand/logo.png" alt="Life Care Hospital" className="h-10 w-auto" />
         </Link>
         <ul className="hidden items-center gap-6 md:flex">
           {links.map((l) => (
