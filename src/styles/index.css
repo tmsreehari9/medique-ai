@@ -3,24 +3,24 @@
 @tailwind utilities;
 
 :root {
-  --brand: 10 61 123;     /* deep medical blue */
-  --sky: 125 190 238;     /* soft sky */
-  --teal: 13 148 136;     /* accent */
-  --ink: 14 27 48;        /* dark navy */
-  --mute: 74 88 110;
+  --brand: 0 85 200;     /* deep medical blue */
+  --sky: 0 168 255;     /* soft sky */
+  --teal: 0 184 176;     /* accent */
+  --ink: 0 27 69;        /* dark navy */
+  --mute: 45 85 135;
   --ok: 46 160 100; --warn: 217 142 4; --crit: 200 38 38;
-  --bg-a: 244 249 255; --bg-b: 255 255 255;
+  --bg-a: 221 244 255; --bg-b: 255 255 255;
   --glass: 255 255 255 / 0.62;
   --glass-edge: 255 255 255 / 0.85;
-  --glass-shadow: 10 61 123 / 0.14;
+  --glass-shadow: 0 59 122 / 0.16;
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --brand: 120 180 245; --sky: 70 130 200; --teal: 45 212 191;
-  --ink: 232 240 252; --mute: 160 178 204;
+  --brand: 0 168 255; --sky: 0 85 200; --teal: 0 217 245;
+  --ink: 221 244 255; --mute: 150 195 230;
   --ok: 74 208 140; --warn: 245 175 50; --crit: 255 120 120;
-  --bg-a: 8 17 33; --bg-b: 12 26 48;
-  --glass: 20 38 66 / 0.62; --glass-edge: 140 190 255 / 0.22; --glass-shadow: 0 0 0 / 0.5;
+  --bg-a: 0 27 69; --bg-b: 0 59 122;
+  --glass: 0 59 122 / 0.62; --glass-edge: 0 168 255 / 0.3; --glass-shadow: 0 0 0 / 0.5;
   color-scheme: dark;
 }
 
@@ -73,12 +73,12 @@ h1, h2, h3 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; letter-s
 
 /* Scroll entrance, glow and splash effects */
 .rv { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s ease, box-shadow .9s ease; }
-.rv-in { opacity: 1; transform: none; box-shadow: 0 0 36px rgb(34 211 238 / .22); }
-.holo { background: radial-gradient(circle at 50% 40%, #0c4a6e, #020617 75%); box-shadow: 0 0 50px rgb(34 211 238 / .35), inset 0 0 40px rgb(34 211 238 / .15); border: 1px solid rgb(34 211 238 / .4); }
+.rv-in { opacity: 1; transform: none; box-shadow: 0 0 36px rgb(0 217 245 / .22); }
+.holo { background: linear-gradient(#ffffff, #DDF4FF 55%, #8fd6ff); box-shadow: 0 10px 40px rgb(0 85 200 / .3); border: 1px solid rgb(0 85 200 / .25); isolation: isolate; }
 .splash { animation: splash-in .5s ease both; }
 .splash-img { animation: splash-zoom 7s ease-out both; }
-.splash-btn { box-shadow: 0 0 30px rgb(34 211 238 / .7); animation: splash-pulse 1.8s ease-in-out infinite; }
+.splash-btn { box-shadow: 0 0 30px rgb(0 217 245 / .7); animation: splash-pulse 1.8s ease-in-out infinite; }
 @keyframes splash-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes splash-zoom { from { transform: scale(1.12) } to { transform: scale(1) } }
-@keyframes splash-pulse { 50% { box-shadow: 0 0 55px rgb(34 211 238 / 1) } }
+@keyframes splash-pulse { 50% { box-shadow: 0 0 55px rgb(0 217 245 / 1) } }
 @media (prefers-reduced-motion: reduce) { .rv, .splash-img, .splash-btn, .splash { animation: none !important; transition: none !important; opacity: 1; transform: none; } }
