@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Siren, Activity } from 'lucide-react'
-import HeroVisual from '@/components/3d/HeroVisual'
+import HospitalHologram from '@/features/navigation/HospitalHologram'
 import { useSettings } from '@/lib/useSettings'
 import DepartmentGrid from '@/features/departments/DepartmentGrid'
 
@@ -23,7 +23,7 @@ export default function Home() {
             <Link to="/queue" className="btn btn-glass"><Activity size={18} aria-hidden /> Live queue</Link>
           </div>
         </div>
-        <HeroVisual />
+        <HospitalHologram />
       </section>
 
       <section className="mx-auto w-[min(1120px,calc(100%-24px))]" aria-labelledby="em">
